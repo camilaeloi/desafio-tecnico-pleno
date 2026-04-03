@@ -1,0 +1,712 @@
+openapi: 3.0.3
+info:
+  title: API de Gerenciamento de Tarefas – Desafio iPaaS
+  description: |
+    API RESTful para gerenciamento de tarefas internas. Permite criar e acompanhar
+    usuários, tarefas e subtarefas com controle de status e regras de negócio.
+
+    **Regras de negócio:**
+    - Email de usuário deve ser único no sistema (409 Conflict)
+    - Uma tarefa só pode ser concluída se **todas** as suas subtarefas estiverem CONCLUIDAS (422 Unprocessable Entity)
+    - `dataConclusao` é preenchida automaticamente ao concluir e limpa ao reabrir
+    - Alterar o status de uma subtarefa **não** altera automaticamente o status da tarefa pai
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Servidor local
+
+tags:
+  - name: Usuarios
+    description: Gerenciamento de usuários
+  - name: Tarefas
+    description: Gerenciamento de tarefas
+  - name: Subtarefas
+    description: Gerenciamento de subtarefas
+
+paths:
+  /usuarios:
+    post:
+      tags: [Usuarios]
+      operationId: criarUsuario
+      summary: Criar usuário
+      description: Cria um novo usuário com nome e email únicos.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsuarioRequest'
+      responses:
+        '201':
+          description: Usuário criado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponse'
+        '400':
+          description: Dados inválidos (campos obrigatórios ausentes ou formato incorreto)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 400
+                error: "Validation Failed"
+                errors:
+                  - field: "nome"
+                    message: "não deve estar em branco"
+        '409':
+          description: Email já cadastrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 409
+                error: "Conflict"
+                message: "E-mail já cadastrado: carlos@email.com"
+        '500':
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 500
+                error: "Internal Server Error"
+                message: "Erro interno inesperado. Contate o suporte."
+
+  /usuarios/{id}:
+    get:
+      tags: [Usuarios]
+      operationId: buscarUsuarioPorId
+      summary: Buscar usuário por ID
+      description: Retorna os dados de um usuário a partir do seu UUID.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID do usuário
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Usuário encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioResponse'
+        '404':
+          description: Usuário não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 404
+                error: "Not Found"
+                message: "Usuário não encontrado com id: 3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        '500':
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 500
+                error: "Internal Server Error"
+                message: "Erro interno inesperado. Contate o suporte."
+
+  /tarefas:
+    post:
+      tags: [Tarefas]
+      operationId: criarTarefa
+      summary: Criar tarefa
+      description: Cria uma nova tarefa para um usuário existente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TarefaRequest'
+      responses:
+        '201':
+          description: Tarefa criada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TarefaResponse'
+        '400':
+          description: Dados inválidos (campos obrigatórios ausentes ou formato incorreto)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 400
+                error: "Validation Failed"
+                errors:
+                  - field: "titulo"
+                    message: "não deve estar em branco"
+        '404':
+          description: Usuário não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 404
+                error: "Not Found"
+                message: "Usuário não encontrado com id: 3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        '500':
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 500
+                error: "Internal Server Error"
+                message: "Erro interno inesperado. Contate o suporte."
+    get:
+      tags: [Tarefas]
+      operationId: listarTarefas
+      summary: Listar tarefas
+      description: |
+        Retorna uma lista paginada de tarefas. Todos os filtros são opcionais e combinados com **AND**.<br>
+
+        <br><br>Exemplos de uso:<br>
+
+        * **Sem filtro:** `GET /tarefas` → retorna todas as tarefas (página 0, 10 por página)<br>
+        * **Por status:** `GET /tarefas?status=PENDENTE`<br>
+        * **Por usuário:** `GET /tarefas?usuarioId=uuid-do-usuario`<br>
+        * **Combinado:** `GET /tarefas?status=EM_ANDAMENTO&usuarioId=uuid-do-usuario`<br>
+        * **Com paginação:** `GET /tarefas?page=1&size=5`<br>
+        * **Completo:** `GET /tarefas?status=CONCLUIDA&usuarioId=uuid&page=0&size=10`<br>
+
+        
+
+        <br><br>Observações:<br>
+
+        * O status aceita letras maiúsculas ou minúsculas (ex.: `pendente` é convertido para `PENDENTE`).<br>
+        * A paginação inicia na **página 0**.<br>
+        * Se a página solicitada não possuir dados, a resposta incluirá uma mensagem informando a última página disponível.<br>
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: >
+            Filtrar por status da tarefa.
+            Valores permitidos: PENDENTE, EM_ANDAMENTO, CONCLUIDA (aceita minúsculas).
+          schema:
+            type: string
+        - name: usuarioId
+          in: query
+          required: false
+          description: Filtrar por UUID do usuário responsável
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          required: false
+          description: Número da página (base 0)
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          required: false
+          description: Quantidade de registros por página (opcional, padrão 10)
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Lista retornada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TarefaPageResponse'
+        '500':
+          description: Erro interno do servidor (inclui status inválido não reconhecido)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 500
+                error: "Internal Server Error"
+                message: "Erro interno inesperado. Contate o suporte."
+
+  /tarefas/{id}/status:
+    patch:
+      tags: [Tarefas]
+      operationId: atualizarStatusTarefa
+      summary: Atualizar status da tarefa
+      description: |
+        Atualiza o status da tarefa. Se o novo status for CONCLUIDA, todas as
+        subtarefas devem estar concluídas, caso contrário retorna 422.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID da tarefa
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusUpdateRequest'
+      responses:
+        '200':
+          description: Status atualizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TarefaResponse'
+        '400':
+          description: Status inválido ou JSON malformado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 400
+                error: "Bad Request"
+                message: "Valor de status inválido. Use: PENDENTE, EM_ANDAMENTO ou CONCLUIDA"
+        '404':
+          description: Tarefa não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 404
+                error: "Not Found"
+                message: "Tarefa não encontrada com id: 3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        '422':
+          description: Subtarefas pendentes impedem a conclusão
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 422
+                error: "Unprocessable Entity"
+                message: "A tarefa não pode ser concluída pois possui subtarefas não concluídas."
+        '500':
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 500
+                error: "Internal Server Error"
+                message: "Erro interno inesperado. Contate o suporte."
+
+  /tarefas/{tarefaId}/subtarefas:
+    post:
+      tags: [Subtarefas]
+      operationId: criarSubtarefa
+      summary: Criar subtarefa
+      description: Cria uma nova subtarefa vinculada a uma tarefa existente. O status inicial é PENDENTE.
+      parameters:
+        - name: tarefaId
+          in: path
+          required: true
+          description: UUID da tarefa pai
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubtarefaRequest'
+      responses:
+        '201':
+          description: Subtarefa criada com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubtarefaResponse'
+        '400':
+          description: Dados inválidos (campos obrigatórios ausentes)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 400
+                error: "Validation Failed"
+                errors:
+                  - field: "titulo"
+                    message: "não deve estar em branco"
+        '404':
+          description: Tarefa pai não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 404
+                error: "Not Found"
+                message: "Tarefa não encontrada com id: 3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        '500':
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 500
+                error: "Internal Server Error"
+                message: "Erro interno inesperado. Contate o suporte."
+    get:
+      tags: [Subtarefas]
+      operationId: listarSubtarefas
+      summary: Listar subtarefas da tarefa
+      description: Retorna todas as subtarefas vinculadas a uma tarefa.
+      parameters:
+        - name: tarefaId
+          in: path
+          required: true
+          description: UUID da tarefa pai
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Lista retornada com sucesso
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SubtarefaResponse'
+        '404':
+          description: Tarefa pai não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 404
+                error: "Not Found"
+                message: "Tarefa não encontrada com id: 3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        '500':
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 500
+                error: "Internal Server Error"
+                message: "Erro interno inesperado. Contate o suporte."
+
+  /subtarefas/{id}/status:
+    patch:
+      tags: [Subtarefas]
+      operationId: atualizarStatusSubtarefa
+      summary: Atualizar status da subtarefa
+      description: |
+        Atualiza o status de uma subtarefa. Não afeta automaticamente o status
+        da tarefa pai, mas subtarefas pendentes impedem a conclusão da tarefa.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: UUID da subtarefa
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatusUpdateRequest'
+      responses:
+        '200':
+          description: Status atualizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubtarefaResponse'
+        '400':
+          description: Status inválido ou JSON malformado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 400
+                error: "Bad Request"
+                message: "Valor de status inválido. Use: PENDENTE, EM_ANDAMENTO ou CONCLUIDA"
+        '404':
+          description: Subtarefa não encontrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 404
+                error: "Not Found"
+                message: "Subtarefa não encontrada com id: 7ca85f64-1234-4562-b3fc-2c963f66bbb7"
+        '500':
+          description: Erro interno do servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                timestamp: "2026-04-03T10:30:00"
+                status: 500
+                error: "Internal Server Error"
+                message: "Erro interno inesperado. Contate o suporte."
+
+components:
+  schemas:
+
+    StatusTarefa:
+      type: string
+      description: Status possíveis de uma tarefa ou subtarefa (aceita maiúsculas e minúsculas)
+      enum: [PENDENTE, EM_ANDAMENTO, CONCLUIDA]
+      example: PENDENTE
+
+    # ── Requests ──────────────────────────────────────────────────────────────
+
+    UsuarioRequest:
+      type: object
+      required: [nome, email]
+      properties:
+        nome:
+          type: string
+          maxLength: 150
+          description: Nome do usuário
+          example: Carlos Silva
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          description: Email único do usuário
+          example: carlos@email.com
+
+    TarefaRequest:
+      type: object
+      required: [titulo, usuarioId]
+      properties:
+        titulo:
+          type: string
+          maxLength: 255
+          description: Título da tarefa
+          example: Implementar endpoint de login
+        descricao:
+          type: string
+          description: Descrição detalhada
+          example: Criar o endpoint POST /auth/login com JWT
+        usuarioId:
+          type: string
+          format: uuid
+          description: ID do usuário responsável pela tarefa
+
+    SubtarefaRequest:
+      type: object
+      required: [titulo]
+      properties:
+        titulo:
+          type: string
+          maxLength: 255
+          description: Título da subtarefa
+          example: Configurar dependência do Spring Security
+        descricao:
+          type: string
+          description: Descrição detalhada
+          example: Adicionar spring-boot-starter-security no pom.xml
+
+    StatusUpdateRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/StatusTarefa'
+
+    # ── Responses ─────────────────────────────────────────────────────────────
+
+    UsuarioResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        nome:
+          type: string
+          example: Carlos Silva
+        email:
+          type: string
+          example: carlos@email.com
+
+    TarefaResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+        titulo:
+          type: string
+          example: Implementar endpoint de login
+        descricao:
+          type: string
+          example: Criar o endpoint POST /auth/login com JWT
+        status:
+          $ref: '#/components/schemas/StatusTarefa'
+        dataCriacao:
+          type: string
+          format: date-time
+          example: "2026-04-02T10:30:00"
+        dataConclusao:
+          type: string
+          format: date-time
+          nullable: true
+          description: Preenchida automaticamente ao concluir; null caso contrário
+          example: null
+        usuarioId:
+          type: string
+          format: uuid
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+
+    TarefaPageResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/TarefaResponse'
+        page:
+          type: integer
+          description: Número da página atual (base 0)
+          example: 0
+        size:
+          type: integer
+          description: Quantidade de registros por página
+          example: 10
+        totalElements:
+          type: integer
+          format: int64
+          description: Total de registros encontrados
+          example: 15
+        totalPages:
+          type: integer
+          description: Total de páginas disponíveis
+          example: 2
+        last:
+          type: boolean
+          description: Indica se é a última página
+        message:
+          type: string
+          description: Mensagem informativa quando a página solicitada não possui dados
+          nullable: true
+
+    SubtarefaResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 7ca85f64-1234-4562-b3fc-2c963f66bbb7
+        titulo:
+          type: string
+          example: Configurar dependência do Spring Security
+        descricao:
+          type: string
+          example: Adicionar spring-boot-starter-security no pom.xml
+        status:
+          $ref: '#/components/schemas/StatusTarefa'
+        dataCriacao:
+          type: string
+          format: date-time
+          example: "2026-04-02T10:35:00"
+        dataConclusao:
+          type: string
+          format: date-time
+          nullable: true
+          description: Preenchida automaticamente ao concluir; null caso contrário
+          example: null
+        tarefaId:
+          type: string
+          format: uuid
+          example: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+
+    ErrorResponse:
+      type: object
+      description: Formato padrão de resposta de erro (campos null são omitidos)
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-04-03T10:30:00"
+        status:
+          type: integer
+          description: "Código HTTP do erro (400, 404, 409, 422, 500)"
+          example: 400
+        error:
+          type: string
+          description: "Rótulo do erro (Bad Request, Not Found, Conflict, Unprocessable Entity, Internal Server Error)"
+          example: "Bad Request"
+        message:
+          type: string
+          nullable: true
+          description: "Mensagem descritiva do erro ocorrido"
+          example: "Descrição do erro"
+        errors:
+          type: array
+          nullable: true
+          description: Lista de erros de campo (presente apenas em erros de validação)
+          items:
+            $ref: '#/components/schemas/FieldError'
+
+    FieldError:
+      type: object
+      description: Detalhe de erro em um campo específico
+      properties:
+        field:
+          type: string
+          description: "Nome do campo que apresentou erro"
+          example: campo
+        message:
+          type: string
+          description: "Mensagem de validação do campo"
+          example: "não deve estar em branco"
+
+        
