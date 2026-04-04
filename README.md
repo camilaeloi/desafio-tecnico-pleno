@@ -145,7 +145,8 @@ Para importar:
 | Método | Endpoint | Descrição | Status |
 |---|---|---|---|
 | `POST` | `/tarefas/{tarefaId}/subtarefas` | Criar subtarefa | 201 / 400 / 404 |
-| `GET` | `/tarefas/{tarefaId}/subtarefas` | Listar subtarefas da tarefa | 200 / 404 |
+| `GET` | `/tarefas/{tarefaId}/subtarefas` | Listar subtarefas com paginação | 200 / 404 |
+| `GET` | `/tarefas/{tarefaId}/subtarefas?status=PENDENTE` | Filtrar por status | 200 / 404 |
 | `PATCH` | `/subtarefas/{id}/status` | Atualizar status da subtarefa | 200 / 400 / 404 |
 
 ---
