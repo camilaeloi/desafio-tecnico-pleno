@@ -6,6 +6,22 @@ A API permite que usuários criem, atualizem e acompanhem suas tarefas e subtare
 
 ---
 
+## 🏗️ Arquitetura e Decisões de Design
+
+Antes de entrar no código, vale dar uma visão geral de como o projeto foi organizado e o motivo dessas escolhas:
+
+- **API-First como ponto de partida** — O desenvolvimento começa pelo arquivo `openapi.yaml`, que define os endpoints, contratos de entrada/saída e regras da API. A partir dele, são gerados automaticamente os DTOs e as interfaces dos controllers. Com isso, documentação e implementação caminham juntas — qualquer mudança no contrato já se reflete no código.
+
+- **Separação clara de responsabilidades** — A estrutura segue uma divisão bem definida: controllers lidam com as requisições HTTP, services concentram a lógica de negócio e repositories fazem o acesso ao banco. Isso ajuda a manter o código organizado, facilita testes e reduz acoplamento.
+
+- **Services com interface e implementação** — Os serviços são definidos por interfaces e implementados separadamente. Na prática, isso dá mais flexibilidade, principalmente para testes e possíveis evoluções, sem impactar quem consome esses serviços.
+
+- **Tratamento centralizado de exceções** — O tratamento de erros fica concentrado em um único ponto (`GlobalExceptionHandler`), responsável por capturar exceções e devolver respostas padronizadas, com mensagens consistentes e códigos HTTP apropriados.
+
+- **Banco em memória para desenvolvimento** — Para simplificar a execução local, foi utilizado o H2 em memória. Assim, não é necessário configurar banco externo, e a aplicação já sobe com dados iniciais para facilitar testes e validações.
+
+---
+
 ## 🚀 Tecnologias Utilizadas
 
 | Tecnologia | Versão | Descrição |
@@ -292,16 +308,6 @@ src/test/java/
     ├── TarefaControllerIT
     └── SubtarefaControllerIT
 ```
-
----
-
-## 🏗️ Arquitetura e Decisões de Design
-
-- **API-First (Contract-First):** O contrato `openapi.yaml` é a fonte única de verdade. DTOs e interfaces de API são gerados automaticamente via OpenAPI Generator, garantindo consistência entre documentação e código.
-- **Separação Interface/Implementação:** Services expõem interfaces (`UsuarioService`, `TarefaService`, `SubtarefaService`) com implementações concretas no pacote `impl`, facilitando testes e desacoplamento.
-- **Controllers limpos:** Os controllers apenas implementam as interfaces geradas (`UsuariosApi`, `TarefasApi`, `SubtarefasApi`) e delegam a lógica para os services. Nenhuma anotação de rota ou documentação Swagger reside no código manual.
-- **Tratamento global de erros:** Um único `GlobalExceptionHandler` mapeia exceções para respostas HTTP padronizadas.
-- **Banco em memória (H2):** Simplifica setup local e testes sem dependência externa.
 
 ---
 
