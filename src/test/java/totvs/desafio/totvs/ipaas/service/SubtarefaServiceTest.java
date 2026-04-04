@@ -6,6 +6,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import totvs.desafio.totvs.ipaas.domain.StatusTarefa;
 import totvs.desafio.totvs.ipaas.domain.Subtarefa;
 import totvs.desafio.totvs.ipaas.domain.Tarefa;
@@ -83,17 +87,33 @@ class SubtarefaServiceTest {
                 .isInstanceOf(NotFoundException.class);
     }
 
+    private final Pageable pageable = PageRequest.of(0, 10);
+
     @Test
-    @DisplayName("listarPorTarefa() deve retornar lista de DTOs")
-    void listarPorTarefa_tarefaExistente_retornaLista() {
+    @DisplayName("listarPorTarefa() sem filtros deve retornar página de DTOs")
+    void listarPorTarefa_semFiltros_retornaPagina() {
         Tarefa t = tarefa();
         when(tarefaRepository.existsById(t.getId())).thenReturn(true);
-        when(subtarefaRepository.findByTarefaId(t.getId()))
-                .thenReturn(List.of(subtarefa(t, StatusTarefa.PENDENTE)));
+        when(subtarefaRepository.findByTarefaId(t.getId(), pageable))
+                .thenReturn(new PageImpl<>(List.of(subtarefa(t, StatusTarefa.PENDENTE))));
 
-        List<SubtarefaResponse> result = subtarefaService.listarPorTarefa(t.getId());
+        Page<SubtarefaResponse> result = subtarefaService.listarPorTarefa(t.getId(), null, pageable);
 
-        assertThat(result).hasSize(1);
+        assertThat(result.getContent()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("listarPorTarefa() com status deve filtrar por status")
+    void listarPorTarefa_comStatus_filtraPorStatus() {
+        Tarefa t = tarefa();
+        when(tarefaRepository.existsById(t.getId())).thenReturn(true);
+        when(subtarefaRepository.findByTarefaIdAndStatus(t.getId(), StatusTarefa.CONCLUIDA, pageable))
+                .thenReturn(new PageImpl<>(List.of(subtarefa(t, StatusTarefa.CONCLUIDA))));
+
+        Page<SubtarefaResponse> result = subtarefaService.listarPorTarefa(t.getId(), StatusTarefa.CONCLUIDA, pageable);
+
+        assertThat(result.getContent()).hasSize(1);
+        assertThat(result.getContent().get(0).getStatus()).isEqualTo(StatusTarefa.CONCLUIDA);
     }
 
     @Test
@@ -102,7 +122,7 @@ class SubtarefaServiceTest {
         UUID tarefaId = UUID.randomUUID();
         when(tarefaRepository.existsById(tarefaId)).thenReturn(false);
 
-        assertThatThrownBy(() -> subtarefaService.listarPorTarefa(tarefaId))
+        assertThatThrownBy(() -> subtarefaService.listarPorTarefa(tarefaId, null, pageable))
                 .isInstanceOf(NotFoundException.class);
     }
 

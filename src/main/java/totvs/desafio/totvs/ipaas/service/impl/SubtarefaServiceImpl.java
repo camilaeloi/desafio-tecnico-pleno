@@ -1,6 +1,8 @@
 package totvs.desafio.totvs.ipaas.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import totvs.desafio.totvs.ipaas.domain.StatusTarefa;
@@ -14,7 +16,6 @@ import totvs.desafio.totvs.ipaas.repository.TarefaRepository;
 import totvs.desafio.totvs.ipaas.service.SubtarefaService;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -53,14 +54,19 @@ public class SubtarefaServiceImpl implements SubtarefaService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<SubtarefaResponse> listarPorTarefa(UUID tarefaId) {
+    public Page<SubtarefaResponse> listarPorTarefa(UUID tarefaId, StatusTarefa status, Pageable pageable) {
         if (!tarefaRepository.existsById(tarefaId)) {
             throw NotFoundException.tarefa(tarefaId);
         }
-        return subtarefaRepository.findByTarefaId(tarefaId)
-                .stream()
-                .map(this::toResponse)
-                .toList();
+
+        Page<Subtarefa> page;
+        if (status != null) {
+            page = subtarefaRepository.findByTarefaIdAndStatus(tarefaId, status, pageable);
+        } else {
+            page = subtarefaRepository.findByTarefaId(tarefaId, pageable);
+        }
+
+        return page.map(this::toResponse);
     }
 
     @Override

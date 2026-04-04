@@ -43,7 +43,7 @@ cd desafio-tecnico-pleno
 # A API estará disponível em http://localhost:8080
 ```
 
-> **Carga inicial:** Ao subir a aplicação, o arquivo `data.sql` insere automaticamente **3 usuários, 15 tarefas** (em todos os status) **e 10 subtarefas**, permitindo testar paginação, filtros e regras de negócio diretamente pelo Swagger sem precisar criar dados manualmente.
+> **Carga inicial:** Ao subir a aplicação, o arquivo `data.sql` insere automaticamente **3 usuários, 15 tarefas** (em todos os status) **e 17 subtarefas**, permitindo testar paginação, filtros e regras de negócio diretamente pelo Swagger sem precisar criar dados manualmente. Nem toda tarefa possui subtarefas — apenas 7 das 15 tarefas têm subtarefas vinculadas, simulando um cenário real.
 
 ### Com Docker
 

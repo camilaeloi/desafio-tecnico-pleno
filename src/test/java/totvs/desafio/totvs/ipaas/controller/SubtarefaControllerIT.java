@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -14,7 +13,6 @@ import org.springframework.test.annotation.DirtiesContext;
 import totvs.desafio.totvs.ipaas.domain.StatusTarefa;
 import totvs.desafio.totvs.ipaas.dto.*;
 
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -61,21 +59,39 @@ class SubtarefaControllerIT {
     }
 
     @Test
-    @DisplayName("GET /tarefas/{tarefaId}/subtarefas → 200 com lista")
-    void listarSubtarefas_retorna200() {
+    @DisplayName("GET /tarefas/{tarefaId}/subtarefas → 200 com paginação")
+    void listarSubtarefas_retorna200Paginado() {
         criarSubtarefa("Sub A");
         criarSubtarefa("Sub B");
 
-        var response = restTemplate.exchange(
+        var response = restTemplate.getForEntity(
                 "/tarefas/" + tarefaId + "/subtarefas",
-                HttpMethod.GET,
-                null,
-                new ParameterizedTypeReference<List<SubtarefaResponse>>() {
-                });
+                SubtarefaPageResponse.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).hasSize(2);
+        assertThat(response.getBody().getContent()).hasSize(2);
+        assertThat(response.getBody().getTotalElements()).isEqualTo(2);
+        assertThat(response.getBody().getPage()).isEqualTo(0);
     }
+
+    @Test
+    @DisplayName("GET /tarefas/{tarefaId}/subtarefas?status=PENDENTE → 200 filtrado")
+    void listarSubtarefas_porStatus_retorna200() {
+        criarSubtarefa("Sub Pendente");
+        UUID subId = criarSubtarefa("Sub Concluida");
+        restTemplate.exchange("/subtarefas/" + subId + "/status",
+                HttpMethod.PATCH, new HttpEntity<>(new StatusUpdateRequest(StatusTarefa.CONCLUIDA)),
+                SubtarefaResponse.class);
+
+        var response = restTemplate.getForEntity(
+                "/tarefas/" + tarefaId + "/subtarefas?status=PENDENTE",
+                SubtarefaPageResponse.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().getContent()).hasSize(1);
+        assertThat(response.getBody().getContent().get(0).getStatus()).isEqualTo(StatusTarefa.PENDENTE);
+    }
+
 
     @Test
     @DisplayName("PATCH /subtarefas/{id}/status → 200 ao concluir subtarefa")

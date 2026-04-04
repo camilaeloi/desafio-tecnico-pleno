@@ -32,22 +32,44 @@ INSERT INTO tarefas (id, titulo, descricao, status, data_criacao, data_conclusao
 ('b1b2c3d4-0014-4000-8000-000000000014', 'Tratamento global de exceções',  'GlobalExceptionHandler + DTOs de erro',        'PENDENTE',     '2026-03-23 10:00:00', NULL,                  'a1b2c3d4-0003-4000-8000-000000000003'),
 ('b1b2c3d4-0015-4000-8000-000000000015', 'Testes de integração',           'TestRestTemplate para todos endpoints',        'PENDENTE',     '2026-03-24 10:00:00', NULL,                  'a1b2c3d4-0003-4000-8000-000000000003');
 
--- Subtarefas (vinculadas a tarefas EM_ANDAMENTO e PENDENTE)
+-- ============================================================
+-- Subtarefas vinculadas às tarefas
+-- ============================================================
+
+-- Tarefa CONCLUIDA: "Configurar ambiente local" (Ana) → todas subtarefas CONCLUIDA
 INSERT INTO subtarefas (id, titulo, descricao, status, data_criacao, data_conclusao, tarefa_id) VALUES
--- Subtarefas da tarefa "Implementar CRUD de usuários" (Ana)
-('c1b2c3d4-0001-4000-8000-000000000001', 'Criar UsuarioService',           'Interface + implementação',                   'CONCLUIDA',    '2026-03-22 10:30:00', '2026-03-22 14:00:00', 'b1b2c3d4-0003-4000-8000-000000000003'),
-('c1b2c3d4-0002-4000-8000-000000000002', 'Criar UsuarioController',        'Implementar endpoints REST',                  'EM_ANDAMENTO', '2026-03-22 14:00:00', NULL,                  'b1b2c3d4-0003-4000-8000-000000000003'),
-('c1b2c3d4-0003-4000-8000-000000000003', 'Validar e-mail único',           'Lançar 409 se já existir',                    'PENDENTE',     '2026-03-22 14:30:00', NULL,                  'b1b2c3d4-0003-4000-8000-000000000003'),
+('c1b2c3d4-0001-4000-8000-000000000001', 'Instalar JDK 21',               'Download e configurar JAVA_HOME',             'CONCLUIDA',    '2026-03-20 08:30:00', '2026-03-20 10:00:00', 'b1b2c3d4-0001-4000-8000-000000000001'),
+('c1b2c3d4-0002-4000-8000-000000000002', 'Instalar Maven 3.9',            'Configurar M2_HOME e PATH',                   'CONCLUIDA',    '2026-03-20 10:00:00', '2026-03-20 12:00:00', 'b1b2c3d4-0001-4000-8000-000000000001'),
+('c1b2c3d4-0003-4000-8000-000000000003', 'Instalar Docker Desktop',       'Habilitar WSL2 e testar hello-world',         'CONCLUIDA',    '2026-03-20 12:00:00', '2026-03-20 15:00:00', 'b1b2c3d4-0001-4000-8000-000000000001');
 
--- Subtarefas da tarefa "Implementar CRUD de tarefas" (Ana)
-('c1b2c3d4-0004-4000-8000-000000000004', 'Criar TarefaService',            'Lógica de filtros e paginação',               'CONCLUIDA',    '2026-03-23 10:30:00', '2026-03-23 15:00:00', 'b1b2c3d4-0004-4000-8000-000000000004'),
-('c1b2c3d4-0005-4000-8000-000000000005', 'Regra de conclusão',             'Bloquear se subtarefas pendentes',            'EM_ANDAMENTO', '2026-03-23 15:00:00', NULL,                  'b1b2c3d4-0004-4000-8000-000000000004'),
+-- Tarefa EM_ANDAMENTO: "Implementar CRUD de usuários" (Ana) → mix de status
+INSERT INTO subtarefas (id, titulo, descricao, status, data_criacao, data_conclusao, tarefa_id) VALUES
+('c1b2c3d4-0004-4000-8000-000000000004', 'Criar UsuarioService',           'Interface + implementação',                   'CONCLUIDA',    '2026-03-22 10:30:00', '2026-03-22 14:00:00', 'b1b2c3d4-0003-4000-8000-000000000003'),
+('c1b2c3d4-0005-4000-8000-000000000005', 'Criar UsuarioController',        'Implementar endpoints REST',                  'EM_ANDAMENTO', '2026-03-22 14:00:00', NULL,                  'b1b2c3d4-0003-4000-8000-000000000003'),
+('c1b2c3d4-0006-4000-8000-000000000006', 'Validar e-mail único',           'Lançar 409 se já existir',                    'PENDENTE',     '2026-03-22 14:30:00', NULL,                  'b1b2c3d4-0003-4000-8000-000000000003');
 
--- Subtarefas da tarefa "Configurar docker-compose" (Carlos)
-('c1b2c3d4-0006-4000-8000-000000000006', 'Definir serviço da aplicação',   'Porta 8080, healthcheck',                     'CONCLUIDA',    '2026-03-22 09:30:00', '2026-03-22 11:00:00', 'b1b2c3d4-0008-4000-8000-000000000008'),
-('c1b2c3d4-0007-4000-8000-000000000007', 'Configurar variáveis de ambiente', 'SPRING_PROFILES_ACTIVE, DB_URL',            'PENDENTE',     '2026-03-22 11:00:00', NULL,                  'b1b2c3d4-0008-4000-8000-000000000008'),
+-- Tarefa EM_ANDAMENTO: "Implementar CRUD de tarefas" (Ana) → mix de status
+INSERT INTO subtarefas (id, titulo, descricao, status, data_criacao, data_conclusao, tarefa_id) VALUES
+('c1b2c3d4-0007-4000-8000-000000000007', 'Criar TarefaService',            'Lógica de filtros e paginação',               'CONCLUIDA',    '2026-03-23 10:30:00', '2026-03-23 15:00:00', 'b1b2c3d4-0004-4000-8000-000000000004'),
+('c1b2c3d4-0008-4000-8000-000000000008', 'Regra de conclusão',             'Bloquear se subtarefas pendentes',            'EM_ANDAMENTO', '2026-03-23 15:00:00', NULL,                  'b1b2c3d4-0004-4000-8000-000000000004');
 
--- Subtarefas da tarefa "Implementar Bean Validation" (Beatriz)
-('c1b2c3d4-0008-4000-8000-000000000008', 'Validar UsuarioRequest',         '@NotBlank nome, @Email email',                'CONCLUIDA',    '2026-03-22 10:30:00', '2026-03-22 12:00:00', 'b1b2c3d4-0013-4000-8000-000000000013'),
-('c1b2c3d4-0009-4000-8000-000000000009', 'Validar TarefaRequest',          '@NotBlank titulo, @NotNull usuarioId',        'EM_ANDAMENTO', '2026-03-22 12:00:00', NULL,                  'b1b2c3d4-0013-4000-8000-000000000013'),
-('c1b2c3d4-0010-4000-8000-000000000010', 'Validar SubtarefaRequest',       '@NotBlank titulo',                            'PENDENTE',     '2026-03-22 12:30:00', NULL,                  'b1b2c3d4-0013-4000-8000-000000000013');
+-- Tarefa PENDENTE: "Configurar Swagger UI" (Ana) → todas subtarefas PENDENTE
+INSERT INTO subtarefas (id, titulo, descricao, status, data_criacao, data_conclusao, tarefa_id) VALUES
+('c1b2c3d4-0009-4000-8000-000000000009', 'Adicionar dependência springdoc', 'springdoc-openapi-starter-webmvc-ui',        'PENDENTE',     '2026-03-24 08:30:00', NULL,                  'b1b2c3d4-0005-4000-8000-000000000005'),
+('c1b2c3d4-0010-4000-8000-000000000010', 'Criar OpenApiConfig',            'Configurar info, tags e ordem',               'PENDENTE',     '2026-03-24 09:00:00', NULL,                  'b1b2c3d4-0005-4000-8000-000000000005');
+
+-- Tarefa EM_ANDAMENTO: "Configurar docker-compose" (Carlos) → mix de status
+INSERT INTO subtarefas (id, titulo, descricao, status, data_criacao, data_conclusao, tarefa_id) VALUES
+('c1b2c3d4-0011-4000-8000-000000000011', 'Definir serviço da aplicação',   'Porta 8080, healthcheck',                     'CONCLUIDA',    '2026-03-22 09:30:00', '2026-03-22 11:00:00', 'b1b2c3d4-0008-4000-8000-000000000008'),
+('c1b2c3d4-0012-4000-8000-000000000012', 'Configurar variáveis de ambiente', 'SPRING_PROFILES_ACTIVE, DB_URL',            'PENDENTE',     '2026-03-22 11:00:00', NULL,                  'b1b2c3d4-0008-4000-8000-000000000008');
+
+-- Tarefa CONCLUIDA: "Criar Dockerfile" (Carlos) → todas subtarefas CONCLUIDA
+INSERT INTO subtarefas (id, titulo, descricao, status, data_criacao, data_conclusao, tarefa_id) VALUES
+('c1b2c3d4-0013-4000-8000-000000000013', 'Configurar stage de build',      'Maven + JDK 21 como base',                    'CONCLUIDA',    '2026-03-20 09:30:00', '2026-03-20 14:00:00', 'b1b2c3d4-0007-4000-8000-000000000007'),
+('c1b2c3d4-0014-4000-8000-000000000014', 'Configurar stage de runtime',    'eclipse-temurin:21-jre-jammy',                'CONCLUIDA',    '2026-03-20 14:00:00', '2026-03-21 10:00:00', 'b1b2c3d4-0007-4000-8000-000000000007');
+
+-- Tarefa EM_ANDAMENTO: "Implementar Bean Validation" (Beatriz) → mix de status
+INSERT INTO subtarefas (id, titulo, descricao, status, data_criacao, data_conclusao, tarefa_id) VALUES
+('c1b2c3d4-0015-4000-8000-000000000015', 'Validar UsuarioRequest',         '@NotBlank nome, @Email email',                'CONCLUIDA',    '2026-03-22 10:30:00', '2026-03-22 12:00:00', 'b1b2c3d4-0013-4000-8000-000000000013'),
+('c1b2c3d4-0016-4000-8000-000000000016', 'Validar TarefaRequest',          '@NotBlank titulo, @NotNull usuarioId',        'EM_ANDAMENTO', '2026-03-22 12:00:00', NULL,                  'b1b2c3d4-0013-4000-8000-000000000013'),
+('c1b2c3d4-0017-4000-8000-000000000017', 'Validar SubtarefaRequest',       '@NotBlank titulo',                            'PENDENTE',     '2026-03-22 12:30:00', NULL,                  'b1b2c3d4-0013-4000-8000-000000000013');

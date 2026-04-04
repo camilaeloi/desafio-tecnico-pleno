@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "QA Tests - Desafio Técnico iPaaS",
-    "description": "Collection gerada de acordo com a Estratégia de Qualidade elaborada, englobando as regras de usuário, tarefas e subtarefas, bem como os ajustes pontuados em revisão exploratória.",
+    "description": "Collection de testes para a API de Gerenciamento de Tarefas. Cobre usuários, tarefas, subtarefas, paginação, filtros e regras de negócio.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -78,7 +78,7 @@
           }
         },
         {
-          "name": "CT-02/03: Criar Usuário (Email Inválido)",
+          "name": "CT-02: Criar Usuário (Email Inválido)",
           "event": [
             {
               "listen": "test",
@@ -116,7 +116,7 @@
           }
         },
         {
-          "name": "CT-04: Buscar Usuário por ID",
+          "name": "CT-03: Buscar Usuário por ID",
           "event": [
             {
               "listen": "test",
@@ -124,6 +124,13 @@
                 "exec": [
                   "pm.test(\"Status code deve ser 200 OK\", function () {",
                   "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Deve conter id, nome e email\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.id).to.exist;",
+                  "    pm.expect(jsonData.nome).to.exist;",
+                  "    pm.expect(jsonData.email).to.exist;",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -146,13 +153,13 @@
           }
         },
         {
-          "name": "CT-04b: Buscar Usuário p/ ID Inexistente",
+          "name": "CT-04: Buscar Usuário Inexistente → 404",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"Esperava 404, validando relato de bug em caso 404/500\", function () {",
+                  "pm.test(\"Status code deve ser 404 Not Found\", function () {",
                   "    pm.response.to.have.status(404);",
                   "});"
                 ],
@@ -178,10 +185,10 @@
       ]
     },
     {
-      "name": "2. Testes de Tarefa e Subtarefa",
+      "name": "2. Testes de Tarefa",
       "item": [
         {
-          "name": "CT-05: Criar Tarefa para o Usuário",
+          "name": "CT-05: Criar Tarefa Válida",
           "event": [
             {
               "listen": "test",
@@ -190,7 +197,12 @@
                   "pm.test(\"Status code deve ser 201 Created\", function () {",
                   "    pm.response.to.have.status(201);",
                   "});",
+                  "",
                   "var jsonData = pm.response.json();",
+                  "pm.test(\"Status inicial deve ser PENDENTE\", function () {",
+                  "    pm.expect(jsonData.status).to.eql(\"PENDENTE\");",
+                  "});",
+                  "",
                   "if (jsonData.id) {",
                   "    pm.collectionVariables.set(\"tarefaId\", jsonData.id);",
                   "}"
@@ -209,7 +221,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"titulo\": \"Tarefa de Testes Integrada\",\n  \"descricao\": \"Criada via postman QA\",\n  \"usuarioId\": \"{{usuarioId}}\",\n  \"status\": \"PENDENTE\"\n}"
+              "raw": "{\n  \"titulo\": \"Tarefa de Testes Integrada\",\n  \"descricao\": \"Criada via Postman QA\",\n  \"usuarioId\": \"{{usuarioId}}\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/tarefas",
@@ -223,14 +235,144 @@
           }
         },
         {
-          "name": "Bugfix: Atualizar Tarefa Status com Lowercase",
+          "name": "CT-06: Listar Tarefas (Paginado)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"API não deve retornar Erro (ou deve ser 200/204), deve tratar lowercase e considerar EM_ANDAMENTO\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "pm.test(\"Status code deve ser 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Deve conter estrutura paginada\", function () {",
+                  "    pm.expect(jsonData.content).to.be.an('array');",
+                  "    pm.expect(jsonData.page).to.be.a('number');",
+                  "    pm.expect(jsonData.size).to.be.a('number');",
+                  "    pm.expect(jsonData.totalElements).to.be.a('number');",
+                  "    pm.expect(jsonData.totalPages).to.be.a('number');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tarefas?page=0&size=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tarefas"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "CT-07: Listar Tarefas por Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code deve ser 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Todas as tarefas devem ter status PENDENTE\", function () {",
+                  "    jsonData.content.forEach(function(tarefa) {",
+                  "        pm.expect(tarefa.status).to.eql(\"PENDENTE\");",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tarefas?status=PENDENTE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tarefas"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDENTE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "CT-08: Listar Tarefas por Status (minúsculo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code deve ser 200 OK (aceita minúsculas)\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tarefas?status=pendente",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tarefas"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "pendente"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "CT-09: Atualizar Status com Lowercase",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Deve aceitar status em minúsculas e retornar 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Status deve ser EM_ANDAMENTO\", function () {",
+                  "    pm.expect(jsonData.status).to.eql(\"EM_ANDAMENTO\");",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -261,9 +403,14 @@
               ]
             }
           }
-        },
+        }
+      ]
+    },
+    {
+      "name": "3. Testes de Subtarefa",
+      "item": [
         {
-          "name": "CT-08: Criar Subtarefa",
+          "name": "CT-10: Criar Subtarefa",
           "event": [
             {
               "listen": "test",
@@ -272,7 +419,16 @@
                   "pm.test(\"Status code deve ser 201 Created\", function () {",
                   "    pm.response.to.have.status(201);",
                   "});",
+                  "",
                   "var jsonData = pm.response.json();",
+                  "pm.test(\"Status inicial deve ser PENDENTE\", function () {",
+                  "    pm.expect(jsonData.status).to.eql(\"PENDENTE\");",
+                  "});",
+                  "",
+                  "pm.test(\"Deve estar vinculada à tarefa pai\", function () {",
+                  "    pm.expect(jsonData.tarefaId).to.eql(pm.collectionVariables.get(\"tarefaId\"));",
+                  "});",
+                  "",
                   "if (jsonData.id) {",
                   "    pm.collectionVariables.set(\"subtarefaId\", jsonData.id);",
                   "}"
@@ -291,7 +447,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"titulo\": \"Subtarefa bloqueante\",\n  \"tarefaId\": \"{{tarefaId}}\",\n  \"status\": \"PENDENTE\"\n}"
+              "raw": "{\n  \"titulo\": \"Subtarefa bloqueante\",\n  \"descricao\": \"Criada via Postman para testar bloqueio de conclusão\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/tarefas/{{tarefaId}}/subtarefas",
@@ -307,14 +463,113 @@
           }
         },
         {
-          "name": "CT-09: Tentar Concluir Tarefa com Subtarefa Pendente (Bloqueio)",
+          "name": "CT-11: Listar Subtarefas (Paginado)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"Deve barrar a conclusão retornando erro Semântico (409 ou 422)\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([400, 409, 422]);",
+                  "pm.test(\"Status code deve ser 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Deve conter estrutura paginada\", function () {",
+                  "    pm.expect(jsonData.content).to.be.an('array');",
+                  "    pm.expect(jsonData.page).to.be.a('number');",
+                  "    pm.expect(jsonData.size).to.be.a('number');",
+                  "    pm.expect(jsonData.totalElements).to.be.a('number');",
+                  "    pm.expect(jsonData.totalPages).to.be.a('number');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tarefas/{{tarefaId}}/subtarefas?page=0&size=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tarefas",
+                "{{tarefaId}}",
+                "subtarefas"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "CT-12: Listar Subtarefas por Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code deve ser 200 OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Todas as subtarefas devem ter status PENDENTE\", function () {",
+                  "    jsonData.content.forEach(function(sub) {",
+                  "        pm.expect(sub.status).to.eql(\"PENDENTE\");",
+                  "    });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tarefas/{{tarefaId}}/subtarefas?status=PENDENTE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tarefas",
+                "{{tarefaId}}",
+                "subtarefas"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDENTE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "CT-13: Tentar Concluir Tarefa com Subtarefa Pendente → 422",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Deve barrar a conclusão retornando 422\", function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test(\"Mensagem deve indicar subtarefas pendentes\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.message).to.include(\"subtarefas\");",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -347,14 +602,23 @@
           }
         },
         {
-          "name": "CT-11: Concluir Subtarefa (Desbloqueando a Pai)",
+          "name": "CT-14: Concluir Subtarefa (Desbloqueando a Pai)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"Status Code Sucesso\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "pm.test(\"Status code deve ser 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Status deve ser CONCLUIDA\", function () {",
+                  "    pm.expect(jsonData.status).to.eql(\"CONCLUIDA\");",
+                  "});",
+                  "",
+                  "pm.test(\"dataConclusao deve estar preenchida\", function () {",
+                  "    pm.expect(jsonData.dataConclusao).to.exist;",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -387,14 +651,23 @@
           }
         },
         {
-          "name": "CT-12: Finalmente Concluir a Tarefa",
+          "name": "CT-15: Concluir Tarefa (Todas Subtarefas Concluídas)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test(\"Agora DEVE aceitar a transição pois a subtarefa não é mais um impeditivo\", function () {",
-                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "pm.test(\"Agora deve aceitar a conclusão e retornar 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "var jsonData = pm.response.json();",
+                  "pm.test(\"Status deve ser CONCLUIDA\", function () {",
+                  "    pm.expect(jsonData.status).to.eql(\"CONCLUIDA\");",
+                  "});",
+                  "",
+                  "pm.test(\"dataConclusao deve estar preenchida\", function () {",
+                  "    pm.expect(jsonData.dataConclusao).to.exist;",
                   "});"
                 ],
                 "type": "text/javascript"
