@@ -77,7 +77,7 @@ docker compose down
 
 ```bash
 # Gerar relatório após rodar os testes
-./mvnw clean test
+./mvnw clean test jacoco:report
 
 # Abrir o relatório HTML
 # target/site/jacoco/index.html
