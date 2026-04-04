@@ -156,4 +156,51 @@ class SubtarefaControllerIT {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody().toString()).contains("titulo");
     }
+
+    @Test
+    @DisplayName("GET /tarefas/{tarefaId}/subtarefas?page=99 → 200 com message de paginação quando página vazia")
+    void listarSubtarefas_paginaForaDoRange_retorna200ComMensagem() {
+        criarSubtarefa("Sub Paginação");
+
+        var response = restTemplate.exchange(
+                "/tarefas/" + tarefaId + "/subtarefas?page=99&size=10",
+                HttpMethod.GET,
+                null,
+                SubtarefaPageResponse.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().getContent()).isEmpty();
+        assertThat(response.getBody().getMessage()).isNotNull();
+        assertThat(response.getBody().getMessage()).contains("Nenhum dado na página");
+    }
+
+    @Test
+    @DisplayName("GET /tarefas/{tarefaId}/subtarefas → 200 sem filtro de status (status=null)")
+    void listarSubtarefas_semFiltroStatus_retorna200() {
+        criarSubtarefa("Sub Sem Filtro A");
+        criarSubtarefa("Sub Sem Filtro B");
+
+        var response = restTemplate.getForEntity(
+                "/tarefas/" + tarefaId + "/subtarefas",
+                SubtarefaPageResponse.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().getContent()).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("GET /tarefas/{tarefaId}/subtarefas?status=CONCLUIDA → 200 página 0 vazia sem message")
+    void listarSubtarefas_pagina0Vazia_retorna200SemMensagem() {
+        criarSubtarefa("Sub Pendente");
+
+        var response = restTemplate.exchange(
+                "/tarefas/" + tarefaId + "/subtarefas?status=CONCLUIDA&page=0&size=10",
+                HttpMethod.GET,
+                null,
+                SubtarefaPageResponse.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().getContent()).isEmpty();
+        assertThat(response.getBody().getMessage()).isNull();
+    }
 }

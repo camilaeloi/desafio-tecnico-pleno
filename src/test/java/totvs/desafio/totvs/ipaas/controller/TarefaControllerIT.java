@@ -143,4 +143,67 @@ class TarefaControllerIT {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody().getContent()).hasSize(1);
     }
+
+    @Test
+    @DisplayName("GET /tarefas?page=99 → 200 com message de paginação quando página vazia")
+    void listarTarefas_paginaForaDoRange_retorna200ComMensagem() {
+        criarTarefa("Tarefa Paginação");
+
+        var response = restTemplate.exchange(
+                "/tarefas?page=99&size=10",
+                HttpMethod.GET,
+                null,
+                TarefaPageResponse.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().getContent()).isEmpty();
+        assertThat(response.getBody().getMessage()).isNotNull();
+        assertThat(response.getBody().getMessage()).contains("Nenhum dado na página");
+    }
+
+    @Test
+    @DisplayName("GET /tarefas?usuarioId={id} → 200 filtro apenas por usuarioId")
+    void listarTarefas_apenasUsuarioId_retorna200() {
+        criarTarefa("Tarefa Filtro Usuario");
+
+        var response = restTemplate.exchange(
+                "/tarefas?usuarioId=" + usuarioId,
+                HttpMethod.GET,
+                null,
+                TarefaPageResponse.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().getContent()).isNotEmpty();
+    }
+
+    @Test
+    @DisplayName("GET /tarefas?status=PENDENTE → 200 filtro apenas por status")
+    void listarTarefas_apenasStatus_retorna200() {
+        criarTarefa("Tarefa Filtro Status");
+
+        var response = restTemplate.exchange(
+                "/tarefas?status=PENDENTE",
+                HttpMethod.GET,
+                null,
+                TarefaPageResponse.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().getContent()).isNotEmpty();
+    }
+
+    @Test
+    @DisplayName("GET /tarefas?status=CONCLUIDA → 200 página 0 vazia sem message")
+    void listarTarefas_pagina0Vazia_retorna200SemMensagem() {
+        criarTarefa("Tarefa Pendente");
+
+        var response = restTemplate.exchange(
+                "/tarefas?status=CONCLUIDA&usuarioId=" + usuarioId + "&page=0&size=10",
+                HttpMethod.GET,
+                null,
+                TarefaPageResponse.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody().getContent()).isEmpty();
+        assertThat(response.getBody().getMessage()).isNull();
+    }
 }
